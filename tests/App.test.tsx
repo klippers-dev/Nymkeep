@@ -224,6 +224,53 @@ describe("Review workflows", () => {
     );
     expect(mock.saveRules).not.toHaveBeenCalled();
   });
+  it("labels a draft with zero replacements as unchanged through copy", async () => {
+    const text = "Meet by the blue gate";
+    mock.protect.mockResolvedValue({
+      text,
+      count: 0,
+      kinds: [],
+      nerActive: false,
+    });
+    await start();
+    fill("Original text", text);
+    click("Protect text");
+    await screen.findByText("No matches found");
+    expect(screen.queryByText("Protected result")).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Unchanged text" }),
+    ).toBeTruthy();
+    expect(screen.getByText("0 replaced")).toBeTruthy();
+    click("Copy unchanged text");
+    await screen.findByText(
+      "Unchanged text copied. Review it for sensitive details before sharing.",
+    );
+    expect(mock.copy).toHaveBeenCalledWith(text);
+  });
+  it("does not claim an unknown-only reply contains restored details", async () => {
+    const text = "Ask PERSON_99";
+    mock.restore.mockResolvedValue({
+      text,
+      known: 0,
+      unknown: 1,
+      unknownTokens: ["PERSON_99"],
+    });
+    await start();
+    click("Restore");
+    fill("AI reply", text);
+    click("Restore text");
+    await screen.findByText("PERSON_99", { selector: "li" });
+    expect(screen.queryByText("Contains original details")).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Unchanged reply" }),
+    ).toBeTruthy();
+    expect(screen.getByText("0 restored")).toBeTruthy();
+    click("Copy unchanged reply");
+    await screen.findByText(
+      "Unchanged reply copied. No placeholders were restored.",
+    );
+    expect(mock.copy).toHaveBeenCalledWith(text);
+  });
   it("explains unknown placeholders and copies the full restored result explicitly", async () => {
     await start();
     click("Restore");

@@ -55,6 +55,32 @@ const examples = [
   },
 ];
 
+const resultFeedback = {
+  protected: {
+    label: "Protected result",
+    action: "Copy protected text",
+    confirmation:
+      "Protected result copied. Keep Nymkeep running to restore the reply.",
+  },
+  unchangedText: {
+    label: "Unchanged text",
+    action: "Copy unchanged text",
+    confirmation:
+      "Unchanged text copied. Review it for sensitive details before sharing.",
+  },
+  restored: {
+    label: "Restored result",
+    action: "Copy restored text",
+    confirmation:
+      "Restored text copied. The clipboard now contains original details.",
+  },
+  unchangedReply: {
+    label: "Unchanged reply",
+    action: "Copy unchanged reply",
+    confirmation: "Unchanged reply copied. No placeholders were restored.",
+  },
+};
+
 export default function App() {
   const [view, setView] = useState<View>("protect");
   const [input, setInput] = useState("");
@@ -307,14 +333,10 @@ export default function App() {
       else editAnswer(text);
     });
   }
-  async function copy(text: string, sensitive: boolean) {
+  async function copy(text: string) {
     await run("copy", async () => {
       await api.copy(text);
-      setMessage({
-        text: sensitive
-          ? "Restored text copied. The clipboard now contains original details."
-          : "Protected result copied. Keep Nymkeep running to restore the reply.",
-      });
+      setMessage({ text: feedback.confirmation });
     });
   }
   async function saveRules(next: Rules) {
@@ -343,6 +365,15 @@ export default function App() {
   const overLimit = bytes > MAX_BYTES;
   const resultText = isProtect ? protection?.text : restoration?.text;
   const hasResult = isProtect ? !!protection : !!restoration;
+  const unchanged = (isProtect ? protection?.count : restoration?.known) === 0;
+  const feedback = isProtect
+    ? resultFeedback[unchanged ? "unchangedText" : "protected"]
+    : resultFeedback[unchanged ? "unchangedReply" : "restored"];
+  const resultBadge = isProtect
+    ? `${protection?.count} replaced`
+    : unchanged
+      ? "0 restored"
+      : "Contains original details";
   const filtered = mappings.filter((m) =>
     `${m.token} ${m.kind} ${kindName(m.kind)} ${m.original}`
       .toLowerCase()
@@ -581,16 +612,12 @@ export default function App() {
               >
                 <div className="editor-heading">
                   <label id="output-label" htmlFor="result">
-                    {isProtect ? "Protected result" : "Restored result"}
+                    {feedback.label}
                   </label>
                   <span
-                    className={`subtle-tag ${hasResult ? (isProtect ? "protected-tag" : "sensitive-tag") : ""}`}
+                    className={`subtle-tag ${hasResult && !unchanged ? (isProtect ? "protected-tag" : "sensitive-tag") : ""}`}
                   >
-                    {hasResult
-                      ? isProtect
-                        ? `${protection?.count} replaced`
-                        : "Contains original details"
-                      : "Ready after review"}
+                    {hasResult ? resultBadge : "Ready after review"}
                   </span>
                 </div>
                 {hasResult ? (
@@ -634,16 +661,10 @@ export default function App() {
                   <button
                     className={hasResult ? "primary" : "secondary"}
                     disabled={disabled || !resultText}
-                    onClick={() =>
-                      resultText && void copy(resultText, !isProtect)
-                    }
+                    onClick={() => resultText && void copy(resultText)}
                   >
                     <Icon name="copy" />
-                    {busy === "copy"
-                      ? "Copying…"
-                      : isProtect
-                        ? "Copy protected text"
-                        : "Copy restored text"}
+                    {busy === "copy" ? "Copying…" : feedback.action}
                   </button>
                 </div>
               </section>
