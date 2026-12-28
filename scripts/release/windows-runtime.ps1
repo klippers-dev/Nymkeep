@@ -28,4 +28,6 @@ foreach ($name in $files) {
     $manifest += @{ name = $name; sha256 = $hash; bytes = (Get-Item -LiteralPath $target).Length }
 }
 $manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $destination 'manifest.json')
+& node (Join-Path $PSScriptRoot 'windows-ort-dirs.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Failed to prepare ort-sys DLL directories.' }
 Write-Output 'Official Microsoft x64 runtime signatures and hashes verified.'
