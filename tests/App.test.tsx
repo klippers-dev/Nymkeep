@@ -439,6 +439,28 @@ describe("Settings recovery", () => {
     await screen.findByRole("alert");
     expect((toggle as HTMLInputElement).checked).toBe(false);
   });
+  it("describes the selected shortcut before, during and after recording", async () => {
+    await start();
+    click("Settings");
+    const recorder = button("Protect and copy");
+    const describedBy = (description: RegExp) =>
+      screen.getByRole("button", { name: "Protect and copy", description });
+
+    expect(describedBy(/Alt plus C/)).toBe(recorder);
+    fireEvent.click(recorder);
+    expect(describedBy(/Press a combination.*Escape cancels/)).toBe(recorder);
+    fireEvent.keyDown(recorder, { key: "Escape" });
+    expect(describedBy(/Alt plus C/)).toBe(recorder);
+    fireEvent.click(recorder);
+    fireEvent.keyDown(recorder, {
+      key: "k",
+      code: "KeyK",
+      ctrlKey: true,
+      altKey: true,
+    });
+    expect(describedBy(/Ctrl plus Alt plus K/)).toBe(recorder);
+    expect(mock.saveShortcuts).not.toHaveBeenCalled();
+  });
   it("records Space correctly and saves the chosen key combination", async () => {
     await start();
     click("Settings");

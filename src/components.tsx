@@ -145,6 +145,13 @@ export function ShortcutRecorder({
         {recording ? "Press a combination…" : <Keys value={value} />}
       </button>
       <span id={`${id}-help`} className="muted small">
+        <span className="sr-only">
+          {recording
+            ? "Press a combination. "
+            : value
+              ? `Selected shortcut is ${value.split("+").join(" plus ")}. `
+              : "No shortcut selected. "}
+        </span>
         {recording
           ? "Escape cancels. Tab leaves the field."
           : "Click to record"}
